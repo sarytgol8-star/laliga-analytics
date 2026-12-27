@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaLiga Analytics | Portfolio Demo</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui,sans-serif; background: #141419; color: #f5f3f5; }
+  * { box-sizing: border-box; }
+  body { max-width: 76rem; margin: auto; padding: clamp(1rem, 3vw, 2.5rem); }
+  h1 { margin: 0; color: #ff6260; font-size: clamp(2rem, 6vw, 3.75rem); line-height: 1.1; }
+  p { color: #ccc8d0; }
+  nav, .filters { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1.5rem; }
+  label { display: grid; gap: .25rem; }
+  button, select { font: inherit; padding: .5rem .75rem; border: 1px solid #6b6470; border-radius: .4rem; background: #24232b; color: inherit; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { border-color: #ff6260; color: #ff7775; }
+  :focus-visible { outline: 2px solid #ff9897; outline-offset: 3px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: .65rem .85rem; text-align: left; white-space: nowrap; }
+  th { background: #ff6260; color: #141419; }
+  tbody tr:nth-child(odd) { background: #24232b; }
+</style>
+<main>
+  <h1>LaLiga Analytics</h1>
+  <p>Portfolio demo with fictional clubs and match results.</p>
+  <nav aria-label="Report pages" id="pages"></nav>
+  <div class="filters">
+    <label>Season <select id="season"></select></label>
+    <label id="club-field">Club <select id="club"></select></label>
+    <label id="opponent-field" hidden>Opponent <select id="opponent"></select></label>
+  </div>
+  <h2 id="heading"></h2>
+  <p id="summary" aria-live="polite"></p>
+  <div class="scroll"><table aria-labelledby="heading" id="report"></table></div>
+  <noscript>Enable JavaScript to use the report filters.</noscript>
+</main>
+<script src="matches.js"></script>
+<script>
+  const pages = ["Season progression", "League standings", "Team comparison", "Head-to-head"];
+  const byId = id => document.getElementById(id);
+  const season = byId("season");
+  const club = byId("club");
+  const opponent = byId("opponent");
+  const clubs = [...new Set(matches.flatMap(m => [m.hometeam, m.awayteam]))].sort();
+  const addOptions = (select, values) => select.replaceChildren(...values.map(value => new Option(value)));
+  addOptions(season, [...new Set(matches.map(m => m.season))].sort().reverse());
+  addOptions(club, clubs);
+  let page = 0;
+  const nav = byId("pages");
+  for (const [index, title] of pages.entries()) {
+    const button = document.createElement("button");
+    button.textContent = title;
+    button.addEventListener("click", () => { page = index; render(); });
+    nav.append(button);
+  }
+  function record(team, games) {
+    const rows = games.filter(m => m.hometeam === team || m.awayteam === team);
+    const stats = { team, played: rows.length, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, form: [] };
+    for (const match of rows) {
+      const home = match.hometeam === team;
+      const gf = home ? match.fthg : match.ftag;
+      const ga = home ? match.ftag : match.fthg;
+      stats.gf += gf;
+      stats.ga += ga;
+      if (gf > ga) { stats.wins++; stats.form.push("W"); }
+      else if (gf === ga) { stats.draws++; stats.form.push("D"); }
+      else { stats.losses++; stats.form.push("L"); }
+    }
+    return { ...stats, points: 3 * stats.wins + stats.draws, gd: stats.gf - stats.ga };
+  }
+  const standings = games => clubs.map(team => record(team, games)).sort(
+    (a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf || a.team.localeCompare(b.team));
+  function renderTable(headers, rows) {
+    const table = byId("report");
+    table.replaceChildren();
+    const header = table.createTHead().insertRow();
+    for (const value of headers) {
+      const cell = document.createElement("th");
+      cell.scope = "col";
+      cell.textContent = value;
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const values of rows) {
+      const row = body.insertRow();
+      for (const value of values) row.insertCell().textContent = value;
+    }
+  }
+  function render() {
+    const games = matches.filter(m => m.season === season.value);
+    const team = club.value;
+    const previousOpponent = opponent.value;
+    addOptions(opponent, clubs.filter(name => name !== team));
+    if (previousOpponent && previousOpponent !== team) opponent.value = previousOpponent;
+    byId("club-field").style.display = page === 0 || page === 3 ? "" : "none";
+    byId("opponent-field").style.display = page === 3 ? "grid" : "none";
+    byId("opponent-field").hidden = page !== 3;
+    byId("heading").textContent = pages[page];
+    [...nav.children].forEach((button, index) => button.setAttribute("aria-pressed", index === page));
+    let summary;
+    if (page === 0) {
+      const dates = [...new Set(games.map(m => m.date))];
+      renderTable(["Round", "Date", "Position", "Wins", "Points"], dates.map((date, index) => {
+        const table = standings(games.filter(m => m.date <= date));
+        const rank = table.findIndex(row => row.team === team);
+        return [index + 1, date, rank + 1, table[rank].wins, table[rank].points];
+      }));
+      summary = team + " · position and cumulative results by round";
+    } else if (page === 1) {
+      renderTable(["Rank", "Club", "P", "W", "D", "L", "GF", "GA", "GD", "Pts", "Form"],
+        standings(games).map((s, i) => [i + 1, s.team, s.played, s.wins, s.draws, s.losses,
+          s.gf, s.ga, s.gd, s.points, s.form.slice(-5).join(" ")]));
+      summary = games.length + " matches · ranked by points, goal difference, and goals scored";
+    } else if (page === 2) {
+      renderTable(["Club", "Points per match", "Win rate", "Wins", "Draws", "Losses", "GF", "GA"],
+        standings(games).map(s => [s.team, (s.points / s.played).toFixed(2),
+          (100 * s.wins / s.played).toFixed(1) + "%", s.wins, s.draws, s.losses, s.gf, s.ga]));
+      summary = clubs.length + " clubs · season totals and per-match metrics";
+    } else {
+      const rival = opponent.value;
+      const meetings = games.filter(m =>
+        (m.hometeam === team && m.awayteam === rival) || (m.awayteam === team && m.hometeam === rival));
+      const s = record(team, meetings);
+      renderTable(["Date", "Home", "Score", "Away"], meetings.map(m =>
+        [m.date, m.hometeam, m.fthg + "–" + m.ftag, m.awayteam]));
+      summary = team + " vs " + rival + " · " + s.played + " matches · " + (s.gf + s.ga)
+        + " total goals · " + s.wins + " wins, " + s.draws + " draws, " + s.losses + " losses for " + team;
+    }
+    byId("summary").textContent = summary;
+  }
+  for (const select of [season, club, opponent]) select.addEventListener("change", render);
+  render();
+</script>
+</html>
