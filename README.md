@@ -4,7 +4,7 @@ A football analytics portfolio demo built with Python, PostgreSQL, and a browser
 
 ## Explore the dashboard
 
-**[Open the interactive dashboard](https://sarytgol8-star.github.io/DK/laliga/index.html)**
+**[Open the interactive dashboard](https://sarytgol8-star.github.io/DK/?view=laliga&lang=en)**
 
 Download or clone this repository and open [dashboard/index.html](dashboard/index.html) in your browser. The dashboard works offline and offers four views:
 
@@ -19,19 +19,19 @@ Download or clone this repository and open [dashboard/index.html](dashboard/inde
 
 ### Season progression
 
-[![League position, cumulative wins, and points after each round](https://sarytgol8-star.github.io/DK/laliga/screenshots/progression.png)](https://sarytgol8-star.github.io/DK/laliga/index.html#progression)
+[![League position, cumulative wins, and points after each round](docs/screenshots/progression.png)](https://sarytgol8-star.github.io/DK/?view=laliga&lang=en&section=progression)
 
 ### League standings
 
-[![League table for eight fictional clubs](https://sarytgol8-star.github.io/DK/laliga/screenshots/standings.png)](https://sarytgol8-star.github.io/DK/laliga/index.html#standings)
+[![League table for eight fictional clubs](docs/screenshots/standings.png)](https://sarytgol8-star.github.io/DK/?view=laliga&lang=en&section=standings)
 
 ### Team comparison
 
-[![Points per match, win rate, results, and goals by club](https://sarytgol8-star.github.io/DK/laliga/screenshots/comparison.png)](https://sarytgol8-star.github.io/DK/laliga/index.html#comparison)
+[![Points per match, win rate, results, and goals by club](docs/screenshots/comparison.png)](https://sarytgol8-star.github.io/DK/?view=laliga&lang=en&section=comparison)
 
 ### Head-to-head
 
-[![Match results and goal totals for two fictional clubs](https://sarytgol8-star.github.io/DK/laliga/screenshots/head-to-head.png)](https://sarytgol8-star.github.io/DK/laliga/index.html#head-to-head)
+[![Match results and goal totals for two fictional clubs](docs/screenshots/head-to-head.png)](https://sarytgol8-star.github.io/DK/?view=laliga&lang=en&section=head-to-head)
 
 ## Reproduce the demo
 
